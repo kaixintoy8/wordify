@@ -5,8 +5,13 @@ Wordify, İngilizce kelimeleri anlamları, örnek cümleleri, fonetik bilgileri,
 ## Canlı Bağlantı
 * **Yayındaki Uygulama:** [https://wordify-kvv3.netlify.app](https://wordify-kvv3.netlify.app)
 
-## Ekran Görüntüsü
-![Wordify Ana Ekran](screenshots/wordify-home.png)
+## Ekran Görüntüleri
+![Yeni Kelimeler Ekle](screenshots/yeni-kelimeler-ekle.png.png)
+![Ekli Kelimeler](screenshots/ekli-kelimeler.png.png)
+![Otomatik Hikaye](screenshots/otomatik-hikaye.png.png)
+![Hikaye Çeviri](screenshots/hikaye-ceviri.png.png)
+![Ekli Hikaye](screenshots/ekli-hikaye.png.png)
+![Ekli Müzik](screenshots/ekli-muzik.png.png)
 
 ## Özellikler
 * **Hazır Kelime Klasörleri (`src/data/presetFolders.js`):** Farklı seviye ve temalarda hazır kelime setleri ile hızlı başlangıç.
