@@ -17,12 +17,12 @@ Wordify, İngilizce kelimeleri anlamları, örnek cümleleri, fonetik bilgileri,
 - **Hazır Kelime Klasörleri (`src/data/presetFolders.js`):** Farklı seviye ve temalarda hazır kelime setleri ile hızlı başlangıç.
 - **Özel Kelime Grupları:** Yeni kelime grupları oluşturma, düzenleme ve `localStorage` (`src/services/storageService.js`) üzerinden tarayıcıda kalıcı olarak saklama.
 - **Sesli Okuma (`src/services/speechService.js`):** Web Speech API ve doğal İngilizce ses seçimiyle kelime ve metin telaffuzu.
-- **Yapay Zeka Destekli İçerik (`src/services/aiService.js`):** Gemini (`gemini-2.5-flash`) modeli aracılığıyla kelime detayları, hikaye bölümleri ve şarkı önerileri üretme.
+- **Yapay Zeka Destekli İçerik (`src/services/aiService.js`):** Gemini (`gemini-3.5-flash-lite`) modeli aracılığıyla kelime detayları, hikaye bölümleri ve şarkı önerileri üretme.
 - **Modüler Bileşenler:** `WordCard.jsx`, `StoryView.jsx`, `SongSuggestions.jsx`, `CreateGroupModal.jsx` ve `EditGroupModal.jsx`.
 
 ## Kullanılan Teknolojiler
 - **Arayüz ve Derleme:** React, Vite, JavaScript (ES Modules), Tailwind CSS
-- **Yapay Zeka:** Google Gemini API (`gemini-2.5-flash`)
+- **Yapay Zeka:** Google Gemini API (`gemini-3.5-flash-lite`)
 - **Tarayıcı API'leri:** Web Speech API (`speechSynthesis`), `localStorage`
 - **Sürüm Kontrolü ve Yayın:** Git, GitHub, Netlify
 
@@ -46,7 +46,7 @@ Wordify, İngilizce kelimeleri anlamları, örnek cümleleri, fonetik bilgileri,
 3. **Ortam değişkenini tanımla:**
    Proje kök dizininde `.env` dosyası oluştur ve Gemini API anahtarını ekle:
    ```env
-   VITE_GEMINI_API_KEY=senin_api_anahtarin
+   GEMINI_API_KEY=senin_api_anahtarin
    ```
    *(Not: `.env` dosyası `.gitignore` içinde tanımlıdır ve Git'e gönderilmez.)*
 
