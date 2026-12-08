@@ -1,6 +1,5 @@
-const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY?.trim();
-const GEMINI_ENDPOINT =
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
+const FUNCTION_ENDPOINT = "/.netlify/functions/gemini";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 function parseWordsInput(rawInput) {
   return Array.from(
@@ -172,11 +171,11 @@ function validateGeneratedGroup(parsed, title, wordList) {
   };
 }
 
-async function getGeminiResponseError(response) {
+async function getFunctionResponseError(response) {
   let providerMessage = "";
   try {
     const errorData = await response.json();
-    providerMessage = errorData?.error?.message || "";
+    providerMessage = errorData?.error?.message || errorData?.error || "";
   } catch {
     // Some failed responses do not include a JSON body.
   }
@@ -196,37 +195,34 @@ async function getGeminiResponseError(response) {
     );
   }
   if (response.status >= 500) {
-    return new Error(`Gemini servisi geçici olarak hata verdi.${details}`);
+    return new Error(`Sunucu fonksiyonu veya Gemini servisi hata verdi.${details}`);
   }
   return new Error(
-    `Gemini API isteği başarısız oldu (HTTP ${response.status}).${details}`
+    `İstek başarısız oldu (HTTP ${response.status}).${details}`
   );
 }
 
 async function requestGeminiText(prompt) {
   let response;
   try {
-    response = await fetch(GEMINI_ENDPOINT, {
+    response = await fetch(FUNCTION_ENDPOINT, {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": GEMINI_API_KEY
+        "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: "application/json"
-        }
+        prompt,
+        model: GEMINI_MODEL
       })
     });
   } catch (error) {
     throw new Error(
-      `Gemini servisine ulaşılamadı. İnternet bağlantısını veya ağ erişimini kontrol edin. (${error.message})`
+      `Sunucu fonksiyonuna ulaşılamadı. İnternet bağlantısını veya ağ erişimini kontrol edin. (${error.message})`
     );
   }
 
   if (!response.ok) {
-    throw await getGeminiResponseError(response);
+    throw await getFunctionResponseError(response);
   }
 
   const data = await response.json();
@@ -244,10 +240,6 @@ export async function generateWordGroupWithAI(title, rawWordsInput) {
     throw new Error("Lütfen en az 5, en fazla 30 adet benzersiz İngilizce kelime girin.");
   }
 
-  if (!GEMINI_API_KEY) {
-    return buildFallbackGroup(title, wordList);
-  }
-
   const prompt = `
 You are an expert English linguistics and language-learning assistant for an app called Wordify.
 Create a structured JSON object for a custom word group titled "${title.trim()}" with these target words: ${wordList.join(", ")}.
@@ -255,17 +247,17 @@ Create a structured JSON object for a custom word group titled "${title.trim()}"
 Rules:
 1. Determine the overall CEFR level (e.g., "A1", "A2", "B1", "B2", "C1" or range) and a concise Turkish theme ("theme").
 2. For EVERY word in [${wordList.join(", ")}], include:
-   - "word" (lowercase)
-   - "phonetic" (IPA string)
-   - "meanings": array of 1 to 3 distinct meanings with "pos" ("noun", "verb", "adjective", "adverb", etc.), "definitionEn", "definitionTr", "exampleEn", "exampleTr".
-   - "usedInStoryMeaningIndex": 0-based index of the meaning used in the story.
+  - "word" (lowercase)
+  - "phonetic" (IPA string)
+  - "meanings": array of 1 to 3 distinct meanings with "pos" ("noun", "verb", "adjective", "adverb", etc.), "definitionEn", "definitionTr", "exampleEn", "exampleTr".
+  - "usedInStoryMeaningIndex": 0-based index of the meaning used in the story.
 3. Write an engaging English story ("story") that uses ALL target words naturally:
-   - "title": string
-   - "parts": array of objects { "partNumber": number, "textEn": string, "textTr": string }.
-   - If there are MORE THAN 15 words (${wordList.length} words here), split the story into 2 or more clear parts for readability.
-   - "wordUsages": array of { "word": string, "meaningSummary": string in Turkish, "contextNote": string in Turkish } explaining how each word is used in the story.
+  - "title": string
+  - "parts": array of objects { "partNumber": number, "textEn": string, "textTr": string }.
+  - If there are MORE THAN 15 words (${wordList.length} words here), split the story into 2 or more clear parts for readability.
+  - "wordUsages": array of { "word": string, "meaningSummary": string in Turkish, "contextNote": string in Turkish } explaining how each word is used in the story.
 4. Suggest 2 to 3 real English songs ("songs") where a target word appears or the theme fits well:
-   - Each item must have "title", "artist", "lyricSnippet" (short excerpt), "reason" (in Turkish), and "searchQuery".
+  - Each item must have "title", "artist", "lyricSnippet" (short excerpt), "reason" (in Turkish), and "searchQuery".
 5. Respond ONLY with valid JSON matching this exact structure (no markdown fences):
 {
   "cefrLevel": "B1",
@@ -280,25 +272,28 @@ Rules:
 }
 `;
 
-  const rawText = await requestGeminiText(prompt);
-  let parsed;
   try {
-    parsed = JSON.parse(rawText);
+    const rawText = await requestGeminiText(prompt);
+    let parsed;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        throw new Error("Gemini yanıtı beklenen biçimde değil. Lütfen tekrar deneyin.");
+      }
+      throw error;
+    }
+
+    return validateGeneratedGroup(parsed, title, wordList);
   } catch (error) {
-    if (error instanceof SyntaxError) {
-      throw new Error("Gemini yanıtı beklenen biçimde değil. Lütfen tekrar deneyin.");
+    if (error.message?.includes("GEMINI_API_KEY tanımlı değil")) {
+      return buildFallbackGroup(title, wordList);
     }
     throw error;
   }
-
-  return validateGeneratedGroup(parsed, title, wordList);
 }
 
 export async function translateStoryParts(parts) {
-  if (!GEMINI_API_KEY) {
-    throw new Error("Bu hikâyeyi çevirmek için Gemini API anahtarı yapılandırılmalıdır.");
-  }
-
   const prompt = `
 Translate each English story part below into natural Turkish.
 Return only valid JSON with a "translations" array in the same order and with exactly ${parts.length} strings.
